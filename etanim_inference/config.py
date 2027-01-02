@@ -5,6 +5,7 @@ HOUR = 60 * MIN
 DAY = 24 * HOUR
 
 PASS_MS = 1 * MIN
+CPU_THREADS = 3  # OpenVINO threads; fewer = less heat and power, slower pass (i5-8500 has 6 cores)
 BURST, MIN_VALID, BURST_GAP_S = 5, 3, 1.0
 CUTOFF = 0.70
 GROUP_IOU, GROUP_MIN_FRAMES = 0.5, 3
