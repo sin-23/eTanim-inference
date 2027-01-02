@@ -112,6 +112,11 @@ class Tracker:
             ph = _push(ph, 0)
             if sum(ph) == 0:
                 ps, ph = None, []
+        # A picked fruit cannot turn underripe again: this is a new fruit in the old spot.
+        if stage == "ripe" and ps == "underripe" and sum(ph) >= HOLD_N and fid in s.harvested_ids():
+            s.update_fruit(fid, closed=1)
+            self._create({"crop": crop, "camera": f["camera"], "first_ms": now}, g, now)
+            return
         upd = {"last_seen": now, "box": g.box}
         ripe_first = f["ripe_first_ms"]
         if ps and sum(ph) >= HOLD_N:

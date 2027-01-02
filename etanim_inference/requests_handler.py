@@ -32,3 +32,4 @@ def handle_requests(store, outbox, client, now_ms, load_frame):
             outbox.enqueue("upload:" + path, "upload", {"path": path, "ts": now_ms}, blob=crop_jpeg(frame, e["box"]))
             store.cap_inc("req", now_ms)
             delete()
+    return bool(reqs)

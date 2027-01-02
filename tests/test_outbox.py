@@ -162,3 +162,18 @@ def test_restart_at23(tmp_path):
     assert e2.store.fruit("T-0001") is not None and len(e2.outbox.rows()) > 0
     confirm(e2, box=(500, 500, 600, 600), t0=3 * HOUR)
     assert {f["id"] for f in e2.store.fruits()} == {"T-0001", "T-0002"}
+
+
+def test_failed_upload_does_not_block_database_writes(env, client):
+    def broken(path, data):
+        raise ConnectionError("storage down")
+    client.upload = broken
+    env.outbox.enqueue("upload:a", "upload", {"path": "a", "ts": 1}, blob=b"x")
+    env.outbox.enqueue("reqdel:r1", "delete", {"path": "frame_requests/r1"})
+    env.outbox.enqueue("heartbeat", "update", {"paths": {"status/miniPc/lastCycleAt": 5}})
+    assert send_all(env.store, env.outbox, client) is False
+    assert client.state == {"status/miniPc/lastCycleAt": 5} and client.deleted == []
+    assert [r["key"] for r in env.outbox.rows()] == ["upload:a", "reqdel:r1"]
+    del client.upload
+    assert send_all(env.store, env.outbox, client) is True
+    assert client.deleted == ["frame_requests/r1"] and env.outbox.rows() == []

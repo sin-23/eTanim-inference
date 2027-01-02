@@ -66,7 +66,7 @@ def test_offline_pass_queues_at3(tmp_path):
 def test_heartbeat_rules_at7(tmp_path):
     svc, store, c, log = make(tmp_path, bad=(0, 1))
     svc.run_pass()
-    assert c.state == {} and "status/miniPc/lastCycleAt" not in c.state
+    assert "status/miniPc/lastCycleAt" not in c.state
     svc, store, c, log = make(tmp_path, bad=(1,))
     svc.run_pass()
     assert c.state["status/miniPc/lastCycleAt"] == T
@@ -115,3 +115,10 @@ def test_scheduler_marks_and_skips_at6():
     assert ran[0] == 10 * MIN and ran[1] == 20 * MIN
     assert ran[2] == 50 * MIN and ran[3] == 60 * MIN      # 30 and 40 were missed, skipped
     assert all(m % (10 * MIN) == 0 for m in ran)
+
+
+def test_requests_left_written_each_pass(tmp_path):
+    svc, store, c, log = make(tmp_path)
+    store.cap_inc("req", T)
+    svc.run_pass()
+    assert c.state["status/miniPc/requestsLeft"] == {"count": 29, "date": "2027-01-10"}

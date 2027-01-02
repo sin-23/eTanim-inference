@@ -43,12 +43,21 @@ def _send(store, client, r):
 
 
 def send_all(store, outbox, client):
-    """Drain oldest first. Returns False (offline) on the first failure, keeping the row."""
+    """Drain oldest first; failed rows are kept. A database failure stops the drain (offline).
+    A Storage failure does not hold back database writes, only frame_request deletes."""
+    upload_failures = 0
+    storage_failed = False
     for r in outbox.rows():
+        if (r["kind"] == "upload" and upload_failures >= 3) or (r["kind"] == "delete" and upload_failures):
+            continue
         try:
             _send(store, client, r)
         except Exception as e:
             log.warning("send failed (%s): %s", r["key"], e)
-            return False
+            if r["kind"] not in ("upload", "delete_blob"):
+                return False
+            storage_failed = True
+            upload_failures += r["kind"] == "upload"
+            continue
         store.conn.execute("DELETE FROM outbox WHERE seq=?", (r["seq"],))
-    return True
+    return not storage_failed

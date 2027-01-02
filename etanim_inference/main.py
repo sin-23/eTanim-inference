@@ -34,7 +34,7 @@ def main():
                   Store(os.path.join(s.data_dir, s.db_name)), client, Clock(), DailyLog(s.data_dir),
                   lambda p: cv2.imread(p))
     log.info("models loaded; waiting for the next 10-minute mark (cameras %s)", s.cameras)
-    Scheduler(Clock(), svc.run_pass).run()
+    Scheduler(Clock(), svc.run_pass, svc.check_requests).run()
     return 0
 
 

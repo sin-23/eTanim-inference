@@ -18,6 +18,8 @@ def check_harvest(store, outbox, client, now_ms):
             f = store.fruit(fid)
             if not f or store.has_check(fid, at) or f["last_seen"] < at + CHECK_DELAY_MS:
                 continue
+            if f["stage"] == "ripe" and f["pending_stage"] == "underripe":
+                continue  # may be a new fruit in this spot (tracker.py): wait for the hold
             name = "harvest_check_%s_%s" % (fid, at)
             msg = "%s %s was marked harvested but is still being detected" % (f["crop"].replace("_", " ").capitalize(), fid)
             outbox.enqueue("notif:" + name, "update", {"paths": {"notifications/" + name: {
